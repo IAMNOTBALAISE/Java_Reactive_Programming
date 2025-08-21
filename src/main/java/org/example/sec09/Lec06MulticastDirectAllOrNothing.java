@@ -1,0 +1,46 @@
+package org.example.sec09;
+
+import org.example.common.Util;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import reactor.core.publisher.Sinks;
+
+import java.time.Duration;
+
+public class Lec06MulticastDirectAllOrNothing {
+
+    private static final Logger logger = LoggerFactory.getLogger(Lec06MulticastDirectAllOrNothing.class);
+
+    public static void main(String[] args) {
+
+        demo1();
+
+        Util.sleepSeconds(5); // to allow all the producers to complete before the main thread exits
+    }
+
+    private static void demo1(){
+
+
+        System.setProperty("reactor.bufferSize.small", "16");
+
+        //handle through which we would push items
+        // onBackpressureBuffer - bounded queue
+        var sink = Sinks.many().multicast().
+                directAllOrNothing();
+
+        // handle through which subscribers will receive items
+        var flux = sink.asFlux();
+
+        flux.subscribe(Util.subscriber("sam"));
+        flux.onBackpressureBuffer().delayElements(Duration.ofMillis(200)).subscribe(Util.subscriber("mike"));
+
+        for (int i = 0; i<=100  ; i++) {
+
+            var result =  sink.tryEmitNext(i);
+            logger.info("item: {}, result: {}", i, result);
+
+        }
+
+
+    }
+}
